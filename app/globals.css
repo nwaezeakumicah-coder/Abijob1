@@ -383,3 +383,74 @@ img {
     display: none !important;
   }
 }
+
+/* =========================================
+   12. SUBTLE SITE-WIDE MOTION
+   Calm entrance and interaction feedback.
+   No layout-shifting or decorative gradients.
+========================================= */
+@keyframes abijob-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main {
+  animation: abijob-content-enter 360ms ease-out both;
+}
+
+:where(
+  button,
+  .register-type-card,
+  [class*="-card"],
+  [class*="-tile"]
+) {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+:where(
+  button:not(:disabled),
+  .register-type-card,
+  [class*="-card"],
+  [class*="-tile"]
+):hover {
+  transform: translateY(-2px);
+}
+
+:where(button:not(:disabled)):active {
+  transform: translateY(0) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
+
+  :where(
+    button,
+    .register-type-card,
+    [class*="-card"],
+    [class*="-tile"]
+  ) {
+    transition: none;
+  }
+
+  :where(
+    button:not(:disabled),
+    .register-type-card,
+    [class*="-card"],
+    [class*="-tile"]
+  ):hover,
+  :where(button:not(:disabled)):active {
+    transform: none;
+  }
+}
