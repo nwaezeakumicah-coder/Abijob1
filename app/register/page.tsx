@@ -13,7 +13,7 @@ import "./register.css";
 
 const accountTypes = [
   {
-    title: "Job Seeker",
+    title: "JOB-SEEKER",
     description:
       "Discover job opportunities, apply for vacancies, build your CV and grow your career.",
     href: "/register/job-seeker",
@@ -24,7 +24,7 @@ const accountTypes = [
     ],
   },
   {
-    title: "Skilled Professionals & Artisans",
+    title: "PROFESSIONAL",
     description:
       "Showcase your skills, display your work and connect with people looking for your services.",
     href: "/register/professional",
@@ -35,7 +35,7 @@ const accountTypes = [
     ],
   },
   {
-    title: "Employer",
+    title: "EMPLOYER",
     description:
       "Find qualified workers, publish job opportunities and build your business team.",
     href: "/register/employer",
