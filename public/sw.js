@@ -42,8 +42,3 @@ self.addEventListener("notificationclick", (event) => {
   })());
 });
 
-self.addEventListener("pushsubscriptionchange", (event) => {
-  // The next authenticated visit re-registers the device subscription.
-  // This avoids attempting an unauthenticated write to the private database.
-  event.waitUntil(self.registration.unregister());
-});
