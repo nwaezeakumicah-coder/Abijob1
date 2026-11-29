@@ -462,11 +462,10 @@ export default function ProfilePage() {
     };
     const expectedMime = mimeByExtension[extension];
 
-    // Some Android file pickers return an empty or generic MIME type.
-    // Validate the real filename extension and normalise the MIME type
-    // before sending the upload to Supabase Storage.
-    if (!expectedMime || (file.type && file.type !== expectedMime && file.type !== "application/octet-stream")) {
-      showNotice("error", "Please select a valid PDF, DOC or DOCX CV.");
+    // Some mobile file pickers return an empty or non-standard MIME type.
+    // Validate the extension and file signature instead of trusting file.type.
+    if (!expectedMime) {
+      showNotice("error", "Please select a PDF, DOC or DOCX CV.");
       return;
     }
 
@@ -477,6 +476,22 @@ export default function ProfilePage() {
 
     if (file.size > MAX_CV_SIZE) {
       showNotice("error", "Your CV must not exceed 5MB.");
+      return;
+    }
+
+    const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    const isPdf = extension === "pdf" &&
+      signature[0] === 0x25 && signature[1] === 0x50 &&
+      signature[2] === 0x44 && signature[3] === 0x46;
+    const isDoc = extension === "doc" &&
+      signature[0] === 0xd0 && signature[1] === 0xcf &&
+      signature[2] === 0x11 && signature[3] === 0xe0;
+    const isDocx = extension === "docx" &&
+      signature[0] === 0x50 && signature[1] === 0x4b &&
+      signature[2] === 0x03 && signature[3] === 0x04;
+
+    if (!isPdf && !isDoc && !isDocx) {
+      showNotice("error", "The selected file does not appear to be a valid PDF, DOC or DOCX document.");
       return;
     }
 
