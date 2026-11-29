@@ -30,6 +30,7 @@ export type AdminUser = {
   category: UserCategory;
   profileLabel: string;
   profileDetail: string;
+  avatarPath: string | null;
 };
 
 type AuthUser = {
@@ -63,7 +64,7 @@ async function mapAuthUsers(
   const userIds = authUsers.map((user) => user.id);
   if (userIds.length === 0) return [];
 
-  const [seekersResult, professionalsResult, employersResult] = await Promise.all([
+  const [seekersResult, professionalsResult, employersResult, profilesResult] = await Promise.all([
     supabase
       .from("job_seeker_profiles")
       .select("user_id, headline, skills, experience_years")
@@ -74,15 +75,20 @@ async function mapAuthUsers(
       .in("user_id", userIds),
     supabase
       .from("employer_profiles")
-      .select("user_id, business_name, business_type, verification_status")
+      .select("user_id, business_name, business_type, verification_status, logo_url")
       .in("user_id", userIds),
+    supabase
+      .from("profiles")
+      .select("id, avatar_url")
+      .in("id", userIds),
   ]);
 
-  if (seekersResult.error || professionalsResult.error || employersResult.error) {
+  if (seekersResult.error || professionalsResult.error || employersResult.error || profilesResult.error) {
     console.error("ADMIN USER PROFILE LOOKUP ERROR:", {
       seekers: seekersResult.error,
       professionals: professionalsResult.error,
       employers: employersResult.error,
+      profiles: profilesResult.error,
     });
     throw new Error("Unable to retrieve user profile information.");
   }
@@ -90,6 +96,7 @@ async function mapAuthUsers(
   const seekerProfiles = new Map((seekersResult.data ?? []).map((profile) => [profile.user_id, profile]));
   const professionalProfiles = new Map((professionalsResult.data ?? []).map((profile) => [profile.user_id, profile]));
   const employerProfiles = new Map((employersResult.data ?? []).map((profile) => [profile.user_id, profile]));
+  const profileImages = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile.avatar_url]));
 
   return authUsers.map((user) => {
     const seeker = seekerProfiles.get(user.id);
@@ -126,6 +133,11 @@ async function mapAuthUsers(
       category,
       profileLabel,
       profileDetail,
+      avatarPath:
+        employer?.logo_url ||
+        (professional?.profile_data as { photo_path?: string } | null)?.photo_path ||
+        profileImages.get(user.id) ||
+        null,
     };
   });
 }
