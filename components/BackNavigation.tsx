@@ -61,7 +61,6 @@ function writeNavigationHistory(history: string[]): void {
 function BackNavigationContent() {
   const pathname = usePathname();
   const router = useRouter();
-  const lastPathname = useRef<string | null>(null);
   const memoryHistory = useRef<string[]>([]);
 
   useEffect(() => {
@@ -79,7 +78,6 @@ function BackNavigationContent() {
       memoryHistory.current = currentHistory;
     }
 
-    lastPathname.current = pathname;
   }, [pathname]);
 
   if (!pathname || pathname === "/" || pathname === "/landing" || pathname === "/home") {
