@@ -244,7 +244,7 @@ Deno.serve(async (request) => {
         await sendEmail(email, notification as NotificationRow);
       } else {
         if (preferences?.push_enabled === false) {
-          await supabase.from("notification_delivery_queue").update({ status: "skipped" }).eq("id", job.id);
+          await supabase.from("notification_delivery_queue").update({ status: "skipped", locked_at: null }).eq("id", job.id);
           skipped++;
           continue;
         }
