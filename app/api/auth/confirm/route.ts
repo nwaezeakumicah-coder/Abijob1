@@ -1,11 +1,13 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient } from "../../../../lib/supabase/server";
 
-const dashboardRoutes: Record<string, string> = {
+// Public sign-up confirmation is deliberately limited to public account
+// types. Platform administrators are provisioned through the separate,
+// invitation-only Admin Portal and must never enter through this flow.
+const publicDashboardRoutes: Record<string, string> = {
   job_seeker: "/dashboard",
   professional: "/professional/dashboard",
   employer: "/employer/dashboard",
-  admin: "/admin",
 };
 
 export async function GET(request: Request) {
@@ -88,12 +90,18 @@ export async function GET(request: Request) {
     );
   }
 
-  const destination = dashboardRoutes[profile.role];
+  const destination = publicDashboardRoutes[profile.role];
 
   if (!destination) {
-    console.error("Confirmation invalid account role:", profile.role);
+    console.error("Public confirmation rejected non-public account role:", {
+      userId: user.id,
+      role: profile.role,
+    });
+
+    await supabase.auth.signOut();
+
     return NextResponse.redirect(
-      new URL("/login?error=invalid_account_role", origin)
+      new URL("/login?error=invalid_public_account_role", origin)
     );
   }
 
