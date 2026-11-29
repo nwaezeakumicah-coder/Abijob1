@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import Logo from "../../components/Logo";
+import ProfileImage from "@/components/ProfileImage";
 import { createClient } from "../../lib/supabase/client";
 
 type Employer = {
@@ -542,14 +543,11 @@ export default function EmployersPage() {
               >
                 <div className="employer-card-top">
                   <div className="employer-logo">
-                    {employer.logo_url ? (
-                      <img
-                        src={employer.logo_url}
-                        alt={`${employer.business_name} logo`}
-                      />
-                    ) : (
-                      <Building2 size={27} />
-                    )}
+                    <ProfileImage
+                      name={employer.business_name}
+                      path={employer.logo_url}
+                      fit="contain"
+                    />
                   </div>
 
                   <div>
