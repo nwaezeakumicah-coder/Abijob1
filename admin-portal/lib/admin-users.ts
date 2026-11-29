@@ -71,7 +71,7 @@ async function mapAuthUsers(
       .in("user_id", userIds),
     supabase
       .from("professional_profiles")
-      .select("user_id, category, skills, experience_years, service_area")
+      .select("user_id, category, skills, experience_years, service_area, profile_data")
       .in("user_id", userIds),
     supabase
       .from("employer_profiles")
