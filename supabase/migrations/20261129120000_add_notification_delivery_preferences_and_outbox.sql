@@ -113,6 +113,40 @@ create trigger enqueue_notification_deliveries_trigger
   after insert on public.notifications
   for each row execute function public.enqueue_notification_deliveries();
 
+
+create or replace function public.claim_notification_delivery_jobs(p_limit integer default 25)
+returns setof public.notification_delivery_queue
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if not exists (select 1 from pg_roles where rolname = current_user and (rolsuper or rolbypassrls)) then
+    raise exception 'Not authorised to claim notification delivery jobs' using errcode = '42501';
+  end if;
+
+  return query
+  with candidates as (
+    select q.id
+    from public.notification_delivery_queue q
+    where q.status in ('pending','failed')
+      and q.available_at <= now()
+      and q.attempts < 6
+    order by q.available_at, q.created_at
+    for update skip locked
+    limit greatest(1, least(coalesce(p_limit,25),100))
+  )
+  update public.notification_delivery_queue q
+  set status='processing', attempts=q.attempts+1, last_error=null
+  from candidates c
+  where q.id=c.id
+  returning q.*;
+end;
+$;
+
+revoke all on function public.claim_notification_delivery_jobs(integer) from public, anon, authenticated;
+grant execute on function public.claim_notification_delivery_jobs(integer) to service_role;
+
 comment on table public.notification_delivery_queue is
   'Private transactional notification outbox. Process only from a trusted server or Supabase Edge Function.';
 comment on table public.notification_push_subscriptions is
