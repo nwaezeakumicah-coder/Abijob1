@@ -454,14 +454,24 @@ export default function ProfilePage() {
   const uploadCV = async (file?: File) => {
     if (!file || !userId) return;
 
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
+    const extension = getExtension(file.name).toLowerCase();
+    const mimeByExtension: Record<string, string> = {
+      pdf: "application/pdf",
+      doc: "application/msword",
+      docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    };
+    const expectedMime = mimeByExtension[extension];
 
-    if (!allowedTypes.includes(file.type)) {
-      showNotice("error", "Please select a PDF, DOC or DOCX CV.");
+    // Some Android file pickers return an empty or generic MIME type.
+    // Validate the real filename extension and normalise the MIME type
+    // before sending the upload to Supabase Storage.
+    if (!expectedMime || (file.type && file.type !== expectedMime && file.type !== "application/octet-stream")) {
+      showNotice("error", "Please select a valid PDF, DOC or DOCX CV.");
+      return;
+    }
+
+    if (file.size === 0) {
+      showNotice("error", "The selected file is empty. Please choose another CV.");
       return;
     }
 
@@ -474,61 +484,83 @@ export default function ProfilePage() {
     setNotice(null);
 
     let uploadedPath: string | null = null;
+    let profilePathSaved = false;
 
     try {
-      const extension = getExtension(file.name) || "pdf";
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
       uploadedPath = `${userId}/cv/${crypto.randomUUID()}_${safeName}`;
 
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
         .upload(uploadedPath, file, {
-          contentType: file.type,
+          contentType: expectedMime,
+          cacheControl: "3600",
           upsert: false,
         });
 
-      if (uploadError) throw uploadError;
-
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({ cv_path: uploadedPath })
-        .eq("id", userId);
-
-      if (updateError) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
-        throw updateError;
+      if (uploadError) {
+        console.error("CV storage upload failed:", {
+          message: uploadError.message,
+          name: uploadError.name,
+          statusCode: (uploadError as { statusCode?: string }).statusCode,
+          bucket: BUCKET,
+        });
+        throw uploadError;
       }
 
-      const newSignedUrl = await getSignedFileUrl(uploadedPath);
+      const { data: updatedProfile, error: updateError } = await supabase
+        .from("profiles")
+        .update({ cv_path: uploadedPath })
+        .eq("id", userId)
+        .select("id, cv_path")
+        .maybeSingle();
+
+      if (updateError) throw updateError;
+      if (!updatedProfile?.cv_path) {
+        throw new Error("The CV uploaded, but your profile could not save its file reference. Please try again.");
+      }
+      profilePathSaved = true;
+
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from(BUCKET)
+        .createSignedUrl(uploadedPath, 60 * 60);
 
       setCvPath(uploadedPath);
-      setCvUrl(newSignedUrl);
+      setCvUrl(signedError ? "" : signedData.signedUrl);
       setCvName(file.name);
 
       if (cvPath && cvPath !== uploadedPath) {
         const { error: oldFileError } = await supabase.storage
           .from(BUCKET)
           .remove([cvPath]);
-
-        if (oldFileError) {
-          console.error("Old CV could not be removed:", oldFileError);
-        }
+        if (oldFileError) console.error("Old CV could not be removed:", oldFileError);
       }
 
-      showNotice("success", "Your CV has been uploaded successfully.");
+      showNotice(
+        "success",
+        signedError
+          ? "Your CV was uploaded and saved. Preview is temporarily unavailable; refresh your profile to try again."
+          : "Your CV has been uploaded successfully."
+      );
     } catch (error) {
-      if (uploadedPath) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
+      if (uploadedPath && !profilePathSaved) {
+        const { error: cleanupError } = await supabase.storage.from(BUCKET).remove([uploadedPath]);
+        if (cleanupError) console.error("Unlinked CV cleanup failed:", cleanupError);
       }
 
-      showNotice("error", getReadableError(error));
+      console.error("CV upload failed:", error);
+      const message = getReadableError(error);
+      showNotice(
+        "error",
+        /mime|content.?type|not allowed/i.test(message)
+          ? "This file format is not accepted by storage. Please use PDF, DOC or DOCX."
+          : /row-level security|permission|unauthori[sz]ed|403/i.test(message)
+            ? "Abijob could not access your private CV storage. Please contact support with this message."
+            : message
+      );
     } finally {
       setIsUploadingCV(false);
-
-      if (cvInputRef.current) {
-        cvInputRef.current.value = "";
-      }
+      if (cvInputRef.current) cvInputRef.current.value = "";
     }
   };
 
