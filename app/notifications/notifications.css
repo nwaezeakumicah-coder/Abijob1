@@ -2235,3 +2235,115 @@
   object-fit: cover;
   border-radius: inherit;
 }
+
+
+/* Notification delivery preferences */
+.abi-delivery-preferences {
+  margin: 0 0 22px;
+  padding: 18px 20px;
+  border: 1px solid #e1e9e3;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #17251d;
+}
+
+.abi-delivery-preferences-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.abi-delivery-preferences-heading strong {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.abi-delivery-preferences-heading > span {
+  color: #68766d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.abi-delivery-preference-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  border-top: 1px solid #edf1ed;
+}
+
+.abi-delivery-preference-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf5ef;
+  color: #176b45;
+}
+
+.abi-delivery-preference-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.abi-delivery-preference-copy strong {
+  color: #17251d;
+  font-size: 12px;
+}
+
+.abi-delivery-preference-copy small {
+  color: #68766d;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.abi-delivery-toggle {
+  min-width: 72px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #dce6df;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #315542;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.abi-delivery-toggle.is-on {
+  border-color: #176b45;
+  background: #176b45;
+  color: #ffffff;
+}
+
+.abi-delivery-toggle:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.abi-delivery-preference-message,
+.abi-delivery-preference-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  color: #52665a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.abi-delivery-preference-note {
+  color: #7b6840;
+}
+
+@media (max-width: 600px) {
+  .abi-delivery-preferences {
+    padding: 15px;
+  }
+}
