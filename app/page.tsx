@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 
+// The root route must inspect Supabase callback query parameters before redirecting.
+// Allow this route to resolve request-time data instead of prerendering it.
+export const instant = false;
+
 type RootPageProps = {
   searchParams: Promise<{
     code?: string;
