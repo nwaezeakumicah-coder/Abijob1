@@ -32,6 +32,7 @@ create table if not exists public.notification_delivery_queue (
   available_at timestamptz not null default now(),
   last_error text,
   delivered_at timestamptz,
+  locked_at timestamptz,
   created_at timestamptz not null default now(),
   unique (notification_id, channel)
 );
@@ -129,15 +130,17 @@ begin
   with candidates as (
     select q.id
     from public.notification_delivery_queue q
-    where q.status in ('pending','failed')
-      and q.available_at <= now()
+    where (
+        (q.status in ('pending','failed') and q.available_at <= now())
+        or (q.status='processing' and q.locked_at < now() - interval '15 minutes')
+      )
       and q.attempts < 6
     order by q.available_at, q.created_at
     for update skip locked
     limit greatest(1, least(coalesce(p_limit,25),100))
   )
   update public.notification_delivery_queue q
-  set status='processing', attempts=q.attempts+1, last_error=null
+  set status='processing', attempts=q.attempts+1, locked_at=now(), last_error=null
   from candidates c
   where q.id=c.id
   returning q.*;
