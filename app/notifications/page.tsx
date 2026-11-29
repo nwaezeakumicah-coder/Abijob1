@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import ProfileImage from "@/components/ProfileImage";
+import PushNotificationSettings from "@/components/PushNotificationSettings";
 import Logo from "@/components/Logo";
 import "./notifications.css";
 
@@ -690,6 +691,8 @@ export default function NotificationsPage() {
               </button>
             </div>
           )}
+
+          {currentUserId && <PushNotificationSettings userId={currentUserId} />}
 
           <div className="notifications-summary">
             <div className="notifications-summary-card">
