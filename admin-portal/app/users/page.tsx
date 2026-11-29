@@ -1,3 +1,4 @@
+import ProfileImage from "@/components/ProfileImage";
 
 import Link from "next/link";
 import {
@@ -222,7 +223,10 @@ export default async function UsersPage({ searchParams }: PageProps) {
                         <td>
                           <div className="user-account-cell">
                             <span className="user-avatar">
-                              {user.email.charAt(0).toUpperCase()}
+                              <ProfileImage
+                                name={user.profileLabel || user.email}
+                                path={user.avatarPath}
+                              />
                             </span>
                             <div>
                               <strong>{user.email}</strong>
