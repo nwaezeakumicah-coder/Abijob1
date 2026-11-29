@@ -83,7 +83,16 @@ export default function ProfessionalSavedPage() {
         }
 
         setAccountName(profile.full_name?.trim() || "Professional");
-        setAccountAvatarPath(profile.avatar_url || null);
+        const { data: professional } = await supabase
+          .from("professional_profiles")
+          .select("profile_data")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        const profileData = (professional?.profile_data || {}) as {
+          photo_path?: string;
+        };
+        if (!active) return;
+        setAccountAvatarPath(profileData.photo_path?.trim() || profile.avatar_url || null);
 
         const { data: access, error: accessError } = await supabase.rpc(
           "has_platform_access"
