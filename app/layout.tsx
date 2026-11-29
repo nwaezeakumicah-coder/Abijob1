@@ -14,6 +14,11 @@ export const metadata: Metadata = {
   description:
     "Discover jobs, connect with skilled professionals, and grow your business with Abijob — Abia's employment and opportunity platform.",
   applicationName: "Abijob",
+  appleWebApp: {
+    capable: true,
+    title: "Abijob",
+    statusBarStyle: "default",
+  },
   keywords: [
     "Abijob",
     "Abia State jobs",
