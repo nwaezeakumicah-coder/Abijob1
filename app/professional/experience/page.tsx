@@ -114,7 +114,16 @@ export default function ProfessionalExperiencePage() {
         .maybeSingle();
       if (!active || profile?.role !== "professional") return;
       setAccountName(profile.full_name || "Professional");
-      setAccountAvatarPath(profile.avatar_url || null);
+      const { data: professional } = await supabase
+        .from("professional_profiles")
+        .select("profile_data")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const profileData = (professional?.profile_data || {}) as {
+        photo_path?: string;
+      };
+      if (!active) return;
+      setAccountAvatarPath(profileData.photo_path?.trim() || profile.avatar_url || null);
     }
     void loadAccountImage();
     return () => { active = false; };
