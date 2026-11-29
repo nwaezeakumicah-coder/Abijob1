@@ -121,7 +121,7 @@ export default function RoleRegistrationForm({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/confirm`,
+          emailRedirectTo: "https://abijob.ng/auth/confirm",
           data: {
             role: role.databaseRole,
             full_name: fullName,
