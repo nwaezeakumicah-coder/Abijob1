@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, BellOff, Volume2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import PushNotificationSettings from "@/components/PushNotificationSettings";
 import "./NotificationCenter.css";
 
 type IncomingNotification = {
@@ -206,6 +207,7 @@ export default function NotificationCenter() {
 
   return (
     <div className="abi-notification-center" aria-live="polite">
+      <PushNotificationSettings userId={userId} />
       <button
         type="button"
         className={`abi-sound-toggle ${soundEnabled ? "is-enabled" : ""}`}
