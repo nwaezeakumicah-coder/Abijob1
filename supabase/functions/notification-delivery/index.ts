@@ -222,14 +222,14 @@ Deno.serve(async (request) => {
       ]);
       if (notificationError) throw notificationError;
       if (!notification) {
-        await supabase.from("notification_delivery_queue").update({ status: "skipped", last_error: "Notification no longer exists." }).eq("id", job.id);
+        await supabase.from("notification_delivery_queue").update({ status: "skipped", locked_at: null, last_error: "Notification no longer exists." }).eq("id", job.id);
         skipped++;
         continue;
       }
 
       if (job.channel === "email") {
         if (preferences?.email_enabled === false) {
-          await supabase.from("notification_delivery_queue").update({ status: "skipped" }).eq("id", job.id);
+          await supabase.from("notification_delivery_queue").update({ status: "skipped", locked_at: null }).eq("id", job.id);
           skipped++;
           continue;
         }
@@ -237,7 +237,7 @@ Deno.serve(async (request) => {
         if (userError) throw userError;
         const email = userData.user?.email;
         if (!email) {
-          await supabase.from("notification_delivery_queue").update({ status: "skipped", last_error: "Recipient has no email address." }).eq("id", job.id);
+          await supabase.from("notification_delivery_queue").update({ status: "skipped", locked_at: null, last_error: "Recipient has no email address." }).eq("id", job.id);
           skipped++;
           continue;
         }
@@ -254,7 +254,7 @@ Deno.serve(async (request) => {
           .eq("user_id", job.user_id);
         if (subscriptionsError) throw subscriptionsError;
         if (!subscriptions?.length) {
-          await supabase.from("notification_delivery_queue").update({ status: "skipped", last_error: "No active device subscriptions." }).eq("id", job.id);
+          await supabase.from("notification_delivery_queue").update({ status: "skipped", locked_at: null, last_error: "No active device subscriptions." }).eq("id", job.id);
           skipped++;
           continue;
         }
@@ -276,7 +276,7 @@ Deno.serve(async (request) => {
         if (pushErrors) throw new Error(pushErrors + " device push delivery attempt(s) failed.");
       }
 
-      await supabase.from("notification_delivery_queue").update({ status: "delivered", delivered_at: new Date().toISOString(), last_error: null }).eq("id", job.id);
+      await supabase.from("notification_delivery_queue").update({ status: "delivered", delivered_at: new Date().toISOString(), locked_at: null, last_error: null }).eq("id", job.id);
       delivered++;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown delivery error.";
@@ -284,6 +284,7 @@ Deno.serve(async (request) => {
       const exhausted = attempts >= 6;
       await supabase.from("notification_delivery_queue").update({
         status: exhausted ? "failed" : "pending",
+        locked_at: null,
         available_at: new Date(Date.now() + retryDelay(attempts)).toISOString(),
         last_error: message.slice(0, 1000),
       }).eq("id", job.id);
