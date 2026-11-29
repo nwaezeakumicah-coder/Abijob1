@@ -147,6 +147,44 @@ $;
 revoke all on function public.claim_notification_delivery_jobs(integer) from public, anon, authenticated;
 grant execute on function public.claim_notification_delivery_jobs(integer) to service_role;
 
+
+-- New message notifications cover both application and direct conversations.
+create or replace function public.notify_recipient_of_new_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.recipient_id is null or new.sender_id = new.recipient_id then
+    return new;
+  end if;
+
+  insert into public.notifications(user_id,title,description,category,href)
+  values(
+    new.recipient_id,
+    'You received a new message',
+    'You have a new message in your Abijob inbox.',
+    'message',
+    '/messages'
+  );
+
+  return new;
+end;
+$;
+
+revoke all on function public.notify_recipient_of_new_message() from public, anon, authenticated;
+
+drop trigger if exists notify_recipient_of_new_application_message on public.messages;
+create trigger notify_recipient_of_new_application_message
+  after insert on public.messages
+  for each row execute function public.notify_recipient_of_new_message();
+
+drop trigger if exists notify_recipient_of_new_direct_message on public.direct_messages;
+create trigger notify_recipient_of_new_direct_message
+  after insert on public.direct_messages
+  for each row execute function public.notify_recipient_of_new_message();
+
 comment on table public.notification_delivery_queue is
   'Private transactional notification outbox. Process only from a trusted server or Supabase Edge Function.';
 comment on table public.notification_push_subscriptions is
