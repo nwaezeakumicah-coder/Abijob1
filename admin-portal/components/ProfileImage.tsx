@@ -20,7 +20,7 @@ function getClient() {
 }
 
 function getInitials(name: string) {
-  return name.trim().split(/\\s+/).filter(Boolean).slice(0, 2)
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || "").join("") || "A";
 }
 
@@ -36,7 +36,7 @@ export default function ProfileImage({ name, path }: Props) {
     async function load() {
       const value = path?.trim();
       if (!value) return;
-      if (/^https?:\\/\\//i.test(value)) {
+      if (/^https?:\/\//i.test(value)) {
         if (active) setSrc(value);
         return;
       }
