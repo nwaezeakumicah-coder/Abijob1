@@ -1,3 +1,4 @@
+import ProfileImage from "@/components/ProfileImage";
 
 import Link from "next/link";
 import {
@@ -233,9 +234,10 @@ export default async function ProfessionalsPage({
                         <td>
                           <div className="professional-account-cell">
                             <div className="professional-avatar">
-                              {professional.profileLabel
-                                .charAt(0)
-                                .toUpperCase()}
+                              <ProfileImage
+                                name={professional.profileLabel}
+                                path={professional.avatarPath}
+                              />
                             </div>
 
                             <div>
