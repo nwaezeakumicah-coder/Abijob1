@@ -76,8 +76,6 @@ export default function PushNotificationSettings({ userId }: Props) {
 
     try {
       if (!supported) throw new Error("This browser does not support web push notifications. Try an up-to-date browser.");
-      if (!vapidKey) throw new Error("Phone notifications are not configured yet. Abijob needs its secure push key before this can be enabled.");
-
       const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
 
       if (pushEnabled) {
@@ -96,6 +94,7 @@ export default function PushNotificationSettings({ userId }: Props) {
         setPushEnabled(false);
         setMessage("Phone notifications are turned off for this device.");
       } else {
+        if (!vapidKey) throw new Error("Phone notifications are not configured yet. Abijob needs its secure push key before this can be enabled.");
         const permission = await Notification.requestPermission();
         if (permission !== "granted") {
           throw new Error(permission === "denied"
