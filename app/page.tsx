@@ -12,29 +12,26 @@ type RootPageProps = {
   }>;
 };
 
-const canonicalOrigin = "https://abijob.ng";
-
 export default async function RootPage({ searchParams }: RootPageProps) {
   const params = await searchParams;
 
-  // Some Supabase confirmation emails (especially older templates or links
-  // generated using the project Site URL) land on "/?token_hash=...".
-  // Do not send those users to the public landing page and discard the token.
-  // Forward only recognized Supabase confirmation parameters to our handler
-  // on Abijob's canonical domain.
+  // Supabase confirmation links may land on the root URL. Preserve the
+  // callback parameters and hand them to the same deployment's handler.
+  // A relative redirect is important: never send preview links to production
+  // or production links to an unrelated preview deployment.
   if (
     params.code ||
     (params.token_hash && (params.type === "signup" || params.type === "email"))
   ) {
-    const confirmationUrl = new URL("/api/auth/confirm", canonicalOrigin);
+    const confirmationParams = new URLSearchParams();
 
-    if (params.code) confirmationUrl.searchParams.set("code", params.code);
+    if (params.code) confirmationParams.set("code", params.code);
     if (params.token_hash) {
-      confirmationUrl.searchParams.set("token_hash", params.token_hash);
+      confirmationParams.set("token_hash", params.token_hash);
     }
-    if (params.type) confirmationUrl.searchParams.set("type", params.type);
+    if (params.type) confirmationParams.set("type", params.type);
 
-    redirect(confirmationUrl.toString());
+    redirect(`/api/auth/confirm?${confirmationParams.toString()}`);
   }
 
   redirect("/landing");
