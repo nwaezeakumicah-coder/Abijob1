@@ -340,13 +340,17 @@ export default function EmployerProfilePage() {
             linkedin_url: profileData.linkedin_url,
             logo_url: profileData.logo_url,
           })
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .select("user_id")
+          .single();
 
         if (updateError) throw updateError;
       } else {
         const { error: insertError } = await supabase
           .from("employer_profiles")
-          .insert(profileData);
+          .insert(profileData)
+          .select("user_id")
+          .single();
 
         if (insertError) throw insertError;
       }
