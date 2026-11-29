@@ -21,6 +21,7 @@ import {
   FileText,
   LayoutDashboard,
   MapPin,
+  MessageCircle,
   Menu,
   Search,
   Settings,
@@ -734,6 +735,49 @@ export default function DashboardPage() {
               </Link>
             </aside>
           </div>
+
+          <section className="dashboard-career-tools">
+            <div className="dashboard-section-heading">
+              <div>
+                <span className="dashboard-section-eyebrow">YOUR CAREER WORKSPACE</span>
+                <h2>Everything you need, in one place</h2>
+                <p>Manage applications, prepare for interviews and stay connected with employers.</p>
+              </div>
+            </div>
+
+            <div className="dashboard-career-tools-grid">
+              <Link href="/applications" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><BriefcaseBusiness size={20} /></span>
+                <span><strong>My applications</strong><small>Track every application and its progress.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+              <Link href="/cv-builder" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><FileText size={20} /></span>
+                <span><strong>CV builder</strong><small>Create and improve your professional CV.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+              <Link href="/dashboard/interviews" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><CalendarClock size={20} /></span>
+                <span><strong>Interviews</strong><small>Review invitations and upcoming interviews.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+              <Link href="/dashboard/employment" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><CheckCircle2 size={20} /></span>
+                <span><strong>Employment & offers</strong><small>Review offers and employment documents.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+              <Link href="/messages" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><MessageCircle size={20} /></span>
+                <span><strong>Messages</strong><small>Continue conversations with employers.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+              <Link href="/notifications" className="dashboard-career-tool">
+                <span className="dashboard-career-tool-icon"><Bell size={20} /></span>
+                <span><strong>Notifications</strong><small>Keep up with important account updates.</small></span>
+                <ArrowRight size={17} />
+              </Link>
+            </div>
+          </section>
 
           <section className="dashboard-bottom-banner">
             <div className="dashboard-bottom-banner-icon">
