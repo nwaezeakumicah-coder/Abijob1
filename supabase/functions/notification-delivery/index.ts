@@ -26,6 +26,12 @@ type PushSubscriptionRow = {
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function fromBase64Url(value: string): Uint8Array {
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
   const binary = atob(base64);
@@ -39,8 +45,8 @@ function toBase64Url(value: Uint8Array): string {
 }
 
 async function hmac(keyBytes: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+  const key = await crypto.subtle.importKey("raw", asArrayBuffer(keyBytes), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, asArrayBuffer(data)));
 }
 
 async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
@@ -52,7 +58,7 @@ async function hkdfExpand(prk: Uint8Array, info: Uint8Array, length: number): Pr
     input.set(previous, 0);
     input.set(info, previous.length);
     input[input.length - 1] = counter;
-    previous = await hmac(prk, input);
+    previous = new Uint8Array(await hmac(prk, input));
     blocks.push(previous);
     total += previous.length;
   }
@@ -112,7 +118,7 @@ async function encryptPushPayload(subscription: PushSubscriptionRow, payload: st
   const userPublicKey = fromBase64Url(subscription.p256dh);
   const authSecret = fromBase64Url(subscription.auth);
   const ephemeral = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  const receiverKey = await crypto.subtle.importKey("raw", userPublicKey, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const receiverKey = await crypto.subtle.importKey("raw", asArrayBuffer(userPublicKey), { name: "ECDH", namedCurve: "P-256" }, false, []);
   const sharedSecret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: receiverKey }, ephemeral.privateKey, 256));
   const serverPublicKey = new Uint8Array(await crypto.subtle.exportKey("raw", ephemeral.publicKey));
 
@@ -124,8 +130,8 @@ async function encryptPushPayload(subscription: PushSubscriptionRow, payload: st
   const nonce = await hkdfExpand(prk, encoder.encode("Content-Encoding: nonce\0"), 12);
 
   const plaintext = concat(encoder.encode(payload), new Uint8Array([2]));
-  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
-  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plaintext));
+  const aesKey = await crypto.subtle.importKey("raw", asArrayBuffer(cek), "AES-GCM", false, ["encrypt"]);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: asArrayBuffer(nonce) }, aesKey, asArrayBuffer(plaintext)));
 
   const recordHeader = new Uint8Array(21);
   recordHeader.set(salt, 0);
@@ -152,7 +158,7 @@ async function sendPush(subscription: PushSubscriptionRow, notification: Notific
       TTL: "86400",
       Urgency: "high",
     },
-    body: encrypted,
+    body: asArrayBuffer(encrypted),
   });
   if (!response.ok) {
     const errorText = await response.text().catch(() => "");
