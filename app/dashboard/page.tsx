@@ -34,6 +34,14 @@ import ProfileImage from "../../components/ProfileImage";
 import JobRecommendations from "../../components/JobRecommendations";
 import "./dashboard.css";
 
+type RecentApplication = {
+  id: string;
+  status: string | null;
+  created_at: string;
+  jobTitle: string;
+  location: string;
+};
+
 type JobSeekerProfile = {
   full_name: string | null;
   role: string | null;
@@ -47,6 +55,29 @@ type JobSeekerProfile = {
   education: string | null;
   cv_path: string | null;
 };
+
+function getApplicationStatusLabel(status: string | null): string {
+  switch (status?.toLowerCase()) {
+    case "submitted": return "Submitted";
+    case "under_review": return "Under review";
+    case "shortlisted": return "Shortlisted";
+    case "hired": return "Successful";
+    case "rejected": return "Not selected";
+    case "withdrawn": return "Withdrawn";
+    default: return "Pending update";
+  }
+}
+
+function getApplicationStatusClass(status: string | null): string {
+  switch (status?.toLowerCase()) {
+    case "hired": return "successful";
+    case "shortlisted": return "shortlisted";
+    case "rejected": return "rejected";
+    case "withdrawn": return "withdrawn";
+    case "under_review": return "review";
+    default: return "submitted";
+  }
+}
 
 function hasValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -64,6 +95,7 @@ export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [savedJobsCount, setSavedJobsCount] = useState(0);
   const [applicationCount, setApplicationCount] = useState(0);
+  const [recentApplications, setRecentApplications] = useState<RecentApplication[]>([]);
   const [userName, setUserName] = useState("Job seeker");
   const [profile, setProfile] = useState<JobSeekerProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -146,6 +178,41 @@ export default function DashboardPage() {
           console.warn("Saved jobs count could not be loaded:", savedError);
         } else if (active) {
           setSavedJobsCount(saved ?? 0);
+        }
+
+        const { data: applicationRows, error: recentApplicationsError } = await supabase
+          .from("job_applications")
+          .select("id, job_id, status, created_at")
+          .eq("applicant_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        if (recentApplicationsError) {
+          console.warn("Recent applications could not be loaded:", recentApplicationsError);
+        } else if (active && applicationRows?.length) {
+          const jobIds = [...new Set(applicationRows.map((row) => row.job_id))];
+          const { data: jobRows, error: jobsError } = await supabase
+            .from("jobs")
+            .select("id, title, location")
+            .in("id", jobIds);
+
+          if (jobsError) {
+            console.warn("Application job details could not be loaded:", jobsError);
+          } else {
+            const jobMap = new Map((jobRows || []).map((job) => [job.id, job]));
+            setRecentApplications(applicationRows.map((row) => {
+              const job = jobMap.get(row.job_id);
+              return {
+                id: row.id,
+                status: row.status,
+                created_at: row.created_at,
+                jobTitle: job?.title || "Job opportunity",
+                location: job?.location || "Location not specified",
+              };
+            }));
+          }
+        } else if (active) {
+          setRecentApplications([]);
         }
       } catch (error) {
         console.error("Job seeker dashboard loading error:", error);
@@ -777,6 +844,43 @@ export default function DashboardPage() {
                 <ArrowRight size={17} />
               </Link>
             </div>
+          </section>
+
+          <section className="dashboard-recent-applications">
+            <div className="dashboard-section-heading">
+              <div>
+                <span className="dashboard-section-eyebrow">APPLICATION TRACKER</span>
+                <h2>Recent application activity</h2>
+                <p>Follow the progress of your latest job applications.</p>
+              </div>
+              <Link href="/applications" className="dashboard-view-all">
+                View all <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            {recentApplications.length > 0 ? (
+              <div className="dashboard-recent-application-list">
+                {recentApplications.map((application) => (
+                  <article className="dashboard-recent-application" key={application.id}>
+                    <span className="dashboard-recent-application-icon"><BriefcaseBusiness size={18} /></span>
+                    <div className="dashboard-recent-application-copy">
+                      <strong>{application.jobTitle}</strong>
+                      <small>{application.location} · {new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric" }).format(new Date(application.created_at))}</small>
+                    </div>
+                    <span className={"dashboard-application-status " + getApplicationStatusClass(application.status)}>
+                      {getApplicationStatusLabel(application.status)}
+                    </span>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="dashboard-recent-application-empty">
+                <FileText size={22} />
+                <strong>No applications to track yet</strong>
+                <span>When you apply for a job, its progress will appear here.</span>
+                <Link href="/jobs">Explore available jobs <ArrowRight size={15} /></Link>
+              </div>
+            )}
           </section>
 
           <section className="dashboard-bottom-banner">
