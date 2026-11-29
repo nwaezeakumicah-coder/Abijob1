@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Logo from "../../../../components/Logo";
+import ProfileImage from "@/components/ProfileImage";
 import { createClient } from "../../../../lib/supabase/client";
 import {
   ArrowLeft,
@@ -65,6 +66,7 @@ type ProfileRecord = {
   experience: string | null;
   education: string | null;
   cv_path: string | null;
+  avatar_url: string | null;
 };
 
 const statusLabels: Record<ApplicationStatus, string> = {
@@ -196,7 +198,7 @@ export default function ApplicantDetailsClient() {
       const { data: profileData } = await supabase
         .from("profiles")
         .select(
-          "id, full_name, phone, location, headline, about, skills, experience, education, cv_path"
+          "id, full_name, phone, location, headline, about, skills, experience, education, cv_path, avatar_url"
         )
         .eq("id", applicationRecord.applicant_id)
         .maybeSingle();
@@ -439,7 +441,7 @@ export default function ApplicantDetailsClient() {
               <div className="applicant-profile-card">
                 <div className="applicant-profile-top">
                   <div className="applicant-avatar">
-                    {initials}
+                    <ProfileImage name={applicantName} path={applicant?.avatar_url} />
                   </div>
 
                   <div className="applicant-profile-identity">
