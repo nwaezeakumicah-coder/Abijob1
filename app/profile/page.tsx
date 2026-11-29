@@ -526,7 +526,7 @@ export default function ProfilePage() {
         .createSignedUrl(uploadedPath, 60 * 60);
 
       setCvPath(uploadedPath);
-      setCvUrl(signedError ? "" : signedData.signedUrl);
+      setCvUrl(signedError ? "" : signedData?.signedUrl ?? "");
       setCvName(file.name);
 
       if (cvPath && cvPath !== uploadedPath) {
