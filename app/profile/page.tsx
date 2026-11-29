@@ -376,10 +376,12 @@ export default function ProfilePage() {
       const { error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: uploadedPath })
-        .eq("id", userId);
+        .eq("id", userId)
+        .select("id")
+        .single();
 
       if (updateError) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
+        await supabase.storage.from(PUBLIC_IMAGE_BUCKET).remove([uploadedPath]);
         throw updateError;
       }
 
@@ -427,7 +429,9 @@ export default function ProfilePage() {
       const { error: updateError } = await supabase
         .from("profiles")
         .update({ avatar_url: null })
-        .eq("id", userId);
+        .eq("id", userId)
+        .select("id")
+        .single();
 
       if (updateError) throw updateError;
 
