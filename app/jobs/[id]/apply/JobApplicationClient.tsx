@@ -395,14 +395,11 @@ export default function JobApplicationClient() {
       return;
     }
 
-    // Some browsers or operating systems report an empty MIME type.
-    // The extension is checked independently, and the expected MIME
-    // type is supplied when uploading in that situation.
-    if (file.type && file.type !== expectedMimeType) {
-      setError("The selected file type does not match its file extension.");
-      event.target.value = "";
-      return;
-    }
+    // Mobile browsers and file-picker apps frequently report a generic or
+    // inconsistent MIME type for valid PDF/Word files. The extension is
+    // allow-listed here, and the canonical MIME type is assigned during
+    // upload. Supabase Storage independently enforces its MIME allow-list.
+    // Do not reject a valid CV solely because the browser MIME label differs.
 
     if (file.size === 0) {
       setError("The selected CV file is empty. Please choose another file.");
