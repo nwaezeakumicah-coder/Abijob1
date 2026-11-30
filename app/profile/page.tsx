@@ -454,14 +454,16 @@ export default function ProfilePage() {
   const uploadCV = async (file?: File) => {
     if (!file || !userId) return;
 
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
+    const extension = getExtension(file.name);
+    const allowedExtensions = ["pdf", "doc", "docx"];
 
-    if (!allowedTypes.includes(file.type)) {
+    if (!allowedExtensions.includes(extension)) {
       showNotice("error", "Please select a PDF, DOC or DOCX CV.");
+      return;
+    }
+
+    if (file.size === 0) {
+      showNotice("error", "The selected CV file is empty.");
       return;
     }
 
@@ -473,56 +475,41 @@ export default function ProfilePage() {
     setIsUploadingCV(true);
     setNotice(null);
 
-    let uploadedPath: string | null = null;
-
     try {
-      const extension = getExtension(file.name) || "pdf";
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      // Send the file to our same-origin API route. This avoids the
+      // Android browser's failing cross-origin Supabase Storage upload.
+      const formData = new FormData();
+      formData.append("file", file);
 
-      uploadedPath = `${userId}/cv/${crypto.randomUUID()}_${safeName}`;
+      const response = await fetch("/api/profile/cv", {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+      });
 
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(uploadedPath, file, {
-          contentType: file.type,
-          upsert: false,
-        });
+      const result = await response.json().catch(() => ({}));
 
-      if (uploadError) throw uploadError;
-
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({ cv_path: uploadedPath })
-        .eq("id", userId);
-
-      if (updateError) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
-        throw updateError;
+      if (!response.ok || !result.success || !result.path) {
+        throw new Error(
+          typeof result.error === "string"
+            ? result.error
+            : "Your CV could not be uploaded. Please try again."
+        );
       }
 
-      const newSignedUrl = await getSignedFileUrl(uploadedPath);
-
-      setCvPath(uploadedPath);
-      setCvUrl(newSignedUrl);
-      setCvName(file.name);
-
-      if (cvPath && cvPath !== uploadedPath) {
-        const { error: oldFileError } = await supabase.storage
-          .from(BUCKET)
-          .remove([cvPath]);
-
-        if (oldFileError) {
-          console.error("Old CV could not be removed:", oldFileError);
-        }
-      }
+      setCvPath(result.path);
+      setCvUrl(typeof result.signedUrl === "string" ? result.signedUrl : "");
+      setCvName(typeof result.fileName === "string" ? result.fileName : file.name);
 
       showNotice("success", "Your CV has been uploaded successfully.");
     } catch (error) {
-      if (uploadedPath) {
-        await supabase.storage.from(BUCKET).remove([uploadedPath]);
-      }
-
-      showNotice("error", getReadableError(error));
+      console.error("Profile CV upload failed:", error);
+      showNotice(
+        "error",
+        error instanceof Error
+          ? error.message
+          : "Your CV could not be uploaded. Please try again."
+      );
     } finally {
       setIsUploadingCV(false);
 
