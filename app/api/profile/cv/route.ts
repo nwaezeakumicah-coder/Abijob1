@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 const BUCKET = "abi-job-profile-files";
 const MAX_CV_SIZE = 5 * 1024 * 1024;
 
