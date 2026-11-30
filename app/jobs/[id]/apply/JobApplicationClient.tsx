@@ -675,26 +675,29 @@ export default function JobApplicationClient() {
         throw new Error("Your CV must be a PDF or Word document.");
       }
 
-      const safeFileName = `${Date.now()}-${getSafeFileName()}${extension}`;
+      // Upload through a same-origin endpoint to avoid mobile-browser
+      // cross-origin fetch failures when sending files to Supabase Storage.
+      const uploadForm = new FormData();
+      uploadForm.append("file", cv!);
+      uploadForm.append("jobId", job.id);
 
-      // The storage path must match the account role.
-      // The database RPC checks this exact folder structure.
-      uploadedFilePath =
-        `${user.id}/${currentRole}/applications/${safeFileName}`;
+      const uploadResponse = await fetch("/api/jobs/application-cv", {
+        method: "POST",
+        body: uploadForm,
+        credentials: "same-origin",
+      });
 
-      const { error: uploadError } = await supabase.storage
-        .from(CV_BUCKET)
-        .upload(uploadedFilePath, cv!, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType,
-        });
+      const uploadResult = await uploadResponse.json().catch(() => ({}));
 
-      if (uploadError) {
+      if (!uploadResponse.ok || !uploadResult.success || !uploadResult.path) {
         throw new Error(
-          `CV upload failed: ${uploadError.message}. Please try again.`
+          typeof uploadResult.error === "string"
+            ? uploadResult.error
+            : "The CV could not be uploaded. Please try again."
         );
       }
+
+      uploadedFilePath = uploadResult.path;
 
       const applicantName = form.fullName.trim();
       const applicantPhone = form.phone.trim();
