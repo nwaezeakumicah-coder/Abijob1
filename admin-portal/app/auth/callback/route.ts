@@ -1,84 +1,57 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
-import { createAdminClient } from "../../../lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const loginUrl = new URL("/login", request.url);
 
   try {
+    const code = request.nextUrl.searchParams.get("code");
+
+    if (!code) {
+      loginUrl.searchParams.set("error", "authentication-required");
+      return NextResponse.redirect(loginUrl);
+    }
+
     const supabase = await createClient();
+
+    // Supabase sends a one-time authorization code to this callback.
+    // Exchange it for the authenticated session before checking the user.
+    const { error: exchangeError } =
+      await supabase.auth.exchangeCodeForSession(code);
+
+    if (exchangeError) {
+      console.error(
+        "Administrator sign-in code exchange failed:",
+        exchangeError
+      );
+
+      loginUrl.searchParams.set("error", "authentication-failed");
+      return NextResponse.redirect(loginUrl);
+    }
 
     const {
       data: { user },
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user || !user.email) {
-      loginUrl.searchParams.set(
-        "error",
-        "authentication-required"
-      );
-
-      return NextResponse.redirect(loginUrl);
-    }
-
-    const adminClient = createAdminClient();
-
-    const { data: administrator, error: administratorError } =
-      await adminClient
-        .from("platform_admins")
-        .select("id, email, role, status")
-        .eq("auth_user_id", user.id)
-        .maybeSingle();
-
-    if (administratorError) {
-      console.error(
-        "Administrator completion lookup failed:",
-        administratorError
-      );
-
+    if (authError || !user) {
       await supabase.auth.signOut();
-
-      loginUrl.searchParams.set(
-        "error",
-        "authentication-failed"
-      );
-
+      loginUrl.searchParams.set("error", "authentication-required");
       return NextResponse.redirect(loginUrl);
     }
 
-    // This route only allows accounts that are already active.
-    // It never activates invitations.
-    if (
-      !administrator ||
-      administrator.status !== "active" ||
-      administrator.email?.toLowerCase() !== user.email.toLowerCase()
-    ) {
-      await supabase.auth.signOut();
-
-      loginUrl.searchParams.set(
-        "error",
-        "not-authorized"
-      );
-
-      return NextResponse.redirect(loginUrl);
-    }
-
+    // The completion route validates the administrator invitation,
+    // activates eligible invited accounts, and checks active status.
     return NextResponse.redirect(
-      new URL("/dashboard", request.url)
+      new URL("/auth/complete", request.url)
     );
   } catch (error) {
     console.error(
-      "Administrator authentication completion failed:",
+      "Administrator authentication callback failed:",
       error
     );
 
-    loginUrl.searchParams.set(
-      "error",
-      "authentication-failed"
-    );
-
+    loginUrl.searchParams.set("error", "authentication-failed");
     return NextResponse.redirect(loginUrl);
   }
 }
