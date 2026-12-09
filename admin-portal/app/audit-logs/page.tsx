@@ -22,6 +22,17 @@ type AuditLog = {
   created_at: string;
 };
 
+type PlatformActivityEvent = {
+  id: number;
+  actor_user_id: string | null;
+  schema_name: string;
+  table_name: string;
+  operation: "INSERT" | "UPDATE" | "DELETE";
+  record_id: string | null;
+  changed_fields: string[];
+  occurred_at: string;
+};
+
 type Actor = {
   name: string;
   type: "Administrator" | "User" | "System" | "Unknown";
@@ -179,7 +190,7 @@ export default async function AuditLogsPage() {
 
   const supabase = createAdminClient();
 
-  const [logsResult, adminsResult] = await Promise.all([
+  const [logsResult, activityResult, adminsResult] = await Promise.all([
     supabase
       .from("admin_audit_logs")
       .select(
@@ -188,10 +199,36 @@ export default async function AuditLogsPage() {
       .order("created_at", { ascending: false })
       .limit(500),
 
+    supabase
+      .from("platform_activity_events")
+      .select("id, actor_user_id, schema_name, table_name, operation, record_id, changed_fields, occurred_at")
+      .order("occurred_at", { ascending: false })
+      .limit(500),
+
     supabase.from("platform_admins").select("id, email"),
   ]);
 
-  const logs = (logsResult.data ?? []) as AuditLog[];
+  const adminLogs = (logsResult.data ?? []) as AuditLog[];
+  const databaseLogs: AuditLog[] = (
+    (activityResult.data ?? []) as PlatformActivityEvent[]
+  ).map((event) => ({
+    id: `database-${event.id}`,
+    actor_admin_id: null,
+    action: `database.${event.operation.toLowerCase()}`,
+    entity_type: event.table_name,
+    entity_id: event.record_id,
+    details: {
+      source: "database_trigger",
+      actor_user_id: event.actor_user_id,
+      schema_name: event.schema_name,
+      changed_fields: event.changed_fields ?? [],
+    },
+    created_at: event.occurred_at,
+  }));
+
+  const logs = [...adminLogs, ...databaseLogs]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 500);
   const admins = adminsResult.data ?? [];
 
   const adminEmails = new Map(
@@ -279,8 +316,8 @@ export default async function AuditLogsPage() {
             <div>
               <h2>Activity history</h2>
               <p>
-                Administrator, user and system events appear in chronological
-                order, newest first.
+                Administrator audit actions and database changes across the
+                main Abijob platform appear together, newest first.
               </p>
             </div>
 
@@ -289,9 +326,11 @@ export default async function AuditLogsPage() {
             </span>
           </div>
 
-          {logsResult.error ? (
+          {logsResult.error || activityResult.error ? (
             <div className="audit-error">
-              Unable to retrieve audit logs: {logsResult.error.message}
+              Unable to retrieve the complete activity history: {
+                logsResult.error?.message || activityResult.error?.message
+              }
             </div>
           ) : (
             <>
