@@ -75,12 +75,16 @@ export default function AdminNotificationCenter() {
           userVisibleOnly: true, applicationServerKey: decodeVapidKey(key) as BufferSource,
         });
       }
-      const response = await fetch("/api/notifications/push-subscription", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: subscription.toJSON() }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not save this device.");
+      const json = subscription.toJSON();
+      const { error } = await supabase.from("push_subscriptions").upsert({
+        user_id: userId,
+        endpoint: json.endpoint,
+        p256dh: json.keys?.p256dh,
+        auth: json.keys?.auth,
+        user_agent: navigator.userAgent,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "endpoint" });
+      if (error) throw error;
       setPushEnabled(true);
       setMessage("Phone alerts are enabled for this admin device.");
     } catch (error) {
