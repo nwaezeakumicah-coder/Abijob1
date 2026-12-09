@@ -3,8 +3,6 @@ import { timingSafeEqual } from "node:crypto";
 import webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 type PushPayload = {
