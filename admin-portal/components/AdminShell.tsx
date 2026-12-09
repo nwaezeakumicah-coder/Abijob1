@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getActiveAdmin } from "../lib/admin-auth";
 import { adminLogout } from "../app/actions/auth";
 import AdminSidebar from "./AdminSidebar";
+import AdminNotificationCenter from "./AdminNotificationCenter";
 
 export default async function AdminShell({
   children,
@@ -20,6 +21,7 @@ export default async function AdminShell({
         logoutAction={adminLogout}
       />
 
+      <AdminNotificationCenter />
       <div className="admin-main">
         <header className="admin-topbar">
           <div>
