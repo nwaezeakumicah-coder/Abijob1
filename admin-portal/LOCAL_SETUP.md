@@ -98,6 +98,10 @@ set email = excluded.email,
 
 Do not share the service-role key or use an unverified email. This bootstrap is deliberately a one-time dashboard operation, not a public website route.
 
+## Main website administrator links
+
+The old in-site `/admin` screens now redirect to the separate local portal. The default destination is `http://localhost:3001/login`. If you run the portal on another local address, set `NEXT_PUBLIC_ADMIN_PORTAL_URL` in the main website's root `.env.local` to that full login URL.
+
 ## Access control
 
 The portal checks the signed-in Supabase user against `platform_admins` and grants access only when the matching record has `status = active`. Role permissions are loaded from `admin_permissions`. No authenticator-app/TOTP enrollment is required by the portal.
