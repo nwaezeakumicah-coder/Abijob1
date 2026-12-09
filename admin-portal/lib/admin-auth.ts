@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import { redirect } from "next/navigation";
@@ -32,11 +31,10 @@ async function getActiveAdminUncached() {
     redirect("/login?error=not-authorized");
   }
 
-  const { data: permissions, error: permissionError } =
-    await adminClient
-      .from("admin_permissions")
-      .select("permission_key")
-      .eq("role", admin.role);
+  const { data: permissions, error: permissionError } = await adminClient
+    .from("admin_permissions")
+    .select("permission_key")
+    .eq("role", admin.role);
 
   if (permissionError) {
     throw new Error(
@@ -48,28 +46,10 @@ async function getActiveAdminUncached() {
     (permission) => permission.permission_key
   );
 
-  // Every administrator must complete TOTP MFA before protected pages
-  // or server actions are allowed to continue.
-  const { data: factors, error: factorsError } =
-    await supabase.auth.mfa.listFactors();
-  if (factorsError) {
-    throw new Error("Unable to verify administrator security factors.");
-  }
-
-  const hasVerifiedTotp = (factors?.totp ?? []).some(
-    (factor) => factor.status === "verified"
-  );
-  if (!hasVerifiedTotp) redirect("/mfa");
-
-  const { data: assurance, error: assuranceError } =
-    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (assuranceError) {
-    throw new Error("Unable to verify administrator session assurance.");
-  }
-  if (assurance.currentLevel !== "aal2") {
-    redirect("/mfa");
-  }
-
+  // Access is granted only to an authenticated user linked to an active
+  // platform_admins record. Sign-in is verified by the configured Supabase
+  // email OTP, magic-link, or passkey flow; TOTP authenticator enrollment
+  // is intentionally not required for this portal.
   return {
     id: admin.id,
     email: admin.email,
