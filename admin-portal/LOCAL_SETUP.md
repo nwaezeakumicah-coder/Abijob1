@@ -55,6 +55,49 @@ http://localhost:3001/login
 
 Stop the local server with `Ctrl+C`.
 
+
+## 5. Establish the first Super Admin after the reset
+
+The reset removed all Auth users and administrator records. The portal intentionally does not allow public self-registration or automatic promotion to Super Admin.
+
+1. In the Supabase Dashboard for the Abijob project, open **Authentication → Users** and invite the email address that should own the first Super Admin account.
+2. Complete the email verification/invitation so the account exists in `auth.users`.
+3. In the Supabase SQL Editor, replace `YOUR_VERIFIED_ADMIN_EMAIL` below with that exact email and run the statement once:
+
+```sql
+do $
+begin
+  if exists (
+    select 1 from public.platform_admins
+    where role = 'super_admin' and status = 'active'
+  ) then
+    raise exception 'An active Super Admin already exists; bootstrap stopped.';
+  end if;
+
+  if not exists (
+    select 1 from auth.users
+    where lower(email) = lower('YOUR_VERIFIED_ADMIN_EMAIL')
+  ) then
+    raise exception 'No Auth user found for the supplied email.';
+  end if;
+end $;
+
+insert into public.platform_admins
+  (auth_user_id, email, role, status, approved_at)
+select id, lower(email), 'super_admin', 'active', now()
+from auth.users
+where lower(email) = lower('YOUR_VERIFIED_ADMIN_EMAIL')
+on conflict (auth_user_id) do update
+set email = excluded.email,
+    role = 'super_admin',
+    status = 'active',
+    approved_at = now();
+```
+
+4. Sign in at `http://localhost:3001/login` using the same email. Super Admin uses the email one-time-code flow; team administrators use the invitation magic link.
+
+Do not share the service-role key or use an unverified email. This bootstrap is deliberately a one-time dashboard operation, not a public website route.
+
 ## Access control
 
 The portal checks the signed-in Supabase user against `platform_admins` and grants access only when the matching record has `status = active`. Role permissions are loaded from `admin_permissions`. No authenticator-app/TOTP enrollment is required by the portal.
