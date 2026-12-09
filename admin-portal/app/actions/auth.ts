@@ -129,8 +129,35 @@ export async function adminLogin(formData: FormData) {
 
 export async function adminLogout() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user) {
+    try {
+      const adminClient = createAdminClient();
+      const { data: admin } = await adminClient
+        .from("platform_admins")
+        .select("id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+
+      if (admin) {
+        await adminClient.from("admin_audit_logs").insert({
+          actor_admin_id: admin.id,
+          target_admin_id: admin.id,
+          action: "admin.logout",
+          entity_type: "platform_admin",
+          entity_id: admin.id,
+          details: { source: "admin_portal_logout" },
+        });
+      }
+    } catch (error) {
+      // A logging failure must never prevent a user from signing out.
+      console.error("[Admin logout] Audit logging failed:", error);
+    }
+  }
 
   await supabase.auth.signOut();
-
-  redirect("/");
+  redirect("/login");
 }

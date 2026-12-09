@@ -74,6 +74,34 @@ export async function GET(request: NextRequest) {
     // was already active. Suspended, revoked and pending accounts fail above.
     void activated;
 
+    const { error: loginUpdateError } = await adminClient
+      .from("platform_admins")
+      .update({ last_login_at: new Date().toISOString() })
+      .eq("id", admin.id);
+
+    if (loginUpdateError) {
+      throw new Error("Unable to update administrator sign-in history.");
+    }
+
+    const { error: auditError } = await adminClient
+      .from("admin_audit_logs")
+      .insert({
+        actor_admin_id: admin.id,
+        target_admin_id: admin.id,
+        action: "admin.login",
+        entity_type: "platform_admin",
+        entity_id: admin.id,
+        details: {
+          email: admin.email,
+          role: admin.role,
+          source: "admin_portal_auth_complete",
+        },
+      });
+
+    if (auditError) {
+      throw new Error("Unable to record administrator sign-in.");
+    }
+
     return NextResponse.redirect(
       new URL("/dashboard", request.url)
     );
