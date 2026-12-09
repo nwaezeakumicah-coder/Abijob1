@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import NotificationCenter from "@/components/NotificationCenter";
 import BackNavigation from "@/components/BackNavigation";
+import SubscriptionPromotion from "@/components/SubscriptionPromotion";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://abijob1.vercel.app";
 
@@ -44,6 +45,7 @@ export default function RootLayout({
         {children}
         <BackNavigation />
         <NotificationCenter />
+        <SubscriptionPromotion />
       </body>
     </html>
   );
