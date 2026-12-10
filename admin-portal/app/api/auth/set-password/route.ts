@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const password =
       typeof body.password === "string" ? body.password : "";
+    const phoneNumber = typeof body.phoneNumber === "string" ? body.phoneNumber.trim() : "";
 
     const passwordPolicyError =
       password.length < 12
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
                 : !/[^A-Za-z0-9]/.test(password)
                   ? "Add at least one symbol."
                   : null;
-    if (passwordPolicyError) {
+    if (!/^\\+[1-9][0-9]{7,14}$/.test(phoneNumber)) {\n      return NextResponse.json({ error: "Enter a valid phone number in international format, e.g. +234..." }, { status: 400 });\n    }\n\n    if (passwordPolicyError) {
       return NextResponse.json(
         { error: passwordPolicyError },
         { status: 400 }
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
     const { data: invitation, error: invitationError } =
       await adminClient
         .from("platform_admins")
-        .select("id, email, role, status, auth_user_id")
+        .select("id, email, role, status, auth_user_id, phone_number")
         .eq("auth_user_id", user.id)
         .maybeSingle();
 
@@ -80,12 +81,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const isSuperAdminRecovery =
+      invitation?.role === "super_admin" && invitation.status === "active";
+
     if (
       !invitation ||
       invitation.email?.toLowerCase() !== user.email.toLowerCase() ||
       invitation.auth_user_id !== user.id ||
-      invitation.status !== "invited" ||
-      invitation.role === "super_admin"
+      (!isSuperAdminRecovery &&
+        (invitation.status !== "invited" || invitation.role === "super_admin"))
     ) {
       return NextResponse.json(
         { error: "This account does not have a valid pending administrator invitation." },
@@ -130,24 +134,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Activate only after password setup has succeeded.
-    const { error: activationError } =
-      await adminClient.rpc("activate_invited_platform_admin", {
-        p_auth_user_id: user.id,
-      });
+    // Activate invited team members only after password and phone setup succeeds.
+    if (!isSuperAdminRecovery) {
+      const { error: activationError } =
+        await adminClient.rpc("activate_invited_platform_admin", {
+          p_auth_user_id: user.id,
+        });
 
-    if (activationError) {
-      console.error(
-        "Administrator invitation activation failed:",
-        activationError
-      );
-
-      return NextResponse.json(
-        {
-          error: "Your password was saved, but account activation could not be completed. Please try again.",
-        },
-        { status: 500 }
-      );
+      if (activationError) {
+        console.error("Administrator invitation activation failed:", activationError);
+        return NextResponse.json(
+          { error: "Your password was saved, but account activation could not be completed. Please try again." },
+          { status: 500 }
+        );
+      }
     }
 
     // Confirm that the database now recognises this account as active.
