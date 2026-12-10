@@ -406,12 +406,6 @@ export default function SettingsPage() {
       icon: <SettingsIcon size={18} />,
     },
     {
-      id: "notifications",
-      label: "Notifications",
-      description: "Choose what updates you receive",
-      icon: <Bell size={18} />,
-    },
-    {
       id: "privacy",
       label: "Privacy",
       description: "Control your profile visibility",
