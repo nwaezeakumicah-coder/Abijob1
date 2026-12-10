@@ -88,14 +88,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isSuperAdminRecovery =
-      invitation?.role === "super_admin" && invitation.status === "active";
+    const isActiveAdminPasswordSetup =
+      Boolean(invitation && invitation.status === "active");
 
     if (
       !invitation ||
       invitation.email?.toLowerCase() !== user.email.toLowerCase() ||
       invitation.auth_user_id !== user.id ||
-      (!isSuperAdminRecovery &&
+      (!isActiveAdminPasswordSetup &&
         (invitation.status !== "invited" || invitation.role === "super_admin"))
     ) {
       return NextResponse.json(
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Activate invited team members only after password and phone setup succeeds.
-    if (!isSuperAdminRecovery) {
+    if (!isActiveAdminPasswordSetup) {
       const { error: activationError } =
         await adminClient.rpc("activate_invited_platform_admin", {
           p_auth_user_id: user.id,
