@@ -34,7 +34,14 @@ export async function POST(request: NextRequest) {
                 : !/[^A-Za-z0-9]/.test(password)
                   ? "Add at least one symbol."
                   : null;
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(phoneNumber)) {\n      return NextResponse.json({ error: "Enter a valid phone number in international format, e.g. +234..." }, { status: 400 });\n    }\n\n    if (passwordPolicyError) {
+    if (!/^\+[1-9][0-9]{7,14}$/.test(phoneNumber)) {
+      return NextResponse.json(
+        { error: "Enter a valid phone number in international format, e.g. +234..." },
+        { status: 400 }
+      );
+    }
+
+    if (passwordPolicyError) {
       return NextResponse.json(
         { error: passwordPolicyError },
         { status: 400 }
@@ -94,6 +101,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "This account does not have a valid pending administrator invitation." },
         { status: 403 }
+      );
+    }
+
+    const { error: phoneUpdateError } = await adminClient
+      .from("platform_admins")
+      .update({ phone_number: phoneNumber, updated_at: new Date().toISOString() })
+      .eq("id", invitation.id);
+
+    if (phoneUpdateError) {
+      console.error("Administrator phone number update failed:", phoneUpdateError);
+      return NextResponse.json(
+        { error: "This phone number is already assigned or could not be saved." },
+        { status: 409 }
       );
     }
 
