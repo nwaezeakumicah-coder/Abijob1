@@ -17,7 +17,7 @@ import {
 export default function SetPasswordPage() {
   const router = useRouter();
 
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState("");\n  const [phoneNumber, setPhoneNumber] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -45,7 +45,7 @@ export default function SetPasswordPage() {
                 : password.length < 12
                   ? "Your password must contain at least 12 characters."
                   : null;
-    if (passwordPolicyError) {
+    if (!/^\\+[1-9][0-9]{7,14}$/.test(phoneNumber.trim())) {\n      setError("Enter your phone number in international format, e.g. +234...");\n      return;\n    }\n\n    if (passwordPolicyError) {
       setError(passwordPolicyError);
       return;
     }
@@ -69,7 +69,7 @@ export default function SetPasswordPage() {
           "Content-Type": "application/json",
         },
         credentials: "same-origin",
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, phoneNumber: phoneNumber.trim() }),
       });
 
       const result = await response.json();
@@ -109,7 +109,7 @@ export default function SetPasswordPage() {
 
         <div className="setup-heading">
           <span className="setup-eyebrow">INVITATION ACCEPTANCE</span>
-          <h1>Create your password</h1>
+          <h1>Set up your admin access</h1>
           <p>
             Welcome to the Abi Job administration team. Create a secure
             password to activate your administrator account.
@@ -117,6 +117,22 @@ export default function SetPasswordPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="setup-form">
+          <div className="setup-field">
+            <label htmlFor="phone-number">Phone number (include country code)</label>
+            <div className="setup-input-wrap">
+              <input
+                id="phone-number"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+234..."
+                value={phoneNumber}
+                onChange={(event) => setPhoneNumber(event.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+          </div>
+
           <div className="setup-field">
             <label htmlFor="password">Create password</label>
 
