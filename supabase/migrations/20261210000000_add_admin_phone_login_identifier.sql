@@ -10,4 +10,11 @@ ALTER TABLE public.platform_admins
 
 ALTER TABLE public.platform_admins
   ADD CONSTRAINT platform_admins_phone_number_e164_check
-  CHECK (phone_number IS NULL OR phone_number ~ '^\\+[1-9][0-9]{7,14}$');
+  CHECK (phone_number IS NULL OR phone_number ~ '^\+[1-9][0-9]{7,14}$');
+
+UPDATE public.platform_admins
+SET phone_number = '+2349042481206',
+    updated_at = now()
+WHERE lower(email) = 'nwaezeakumicah@gmail.com'
+  AND role = 'super_admin'
+  AND status = 'active';
