@@ -113,7 +113,7 @@ export default function SetPasswordPage() {
         </div>
 
         <div className="setup-heading">
-          <span className="setup-eyebrow">INVITATION ACCEPTANCE</span>
+          <span className="setup-eyebrow">ADMIN ACCOUNT SECURITY</span>
           <h1>Set up your admin access</h1>
           <p>
             Add your registered phone number and create a secure password for your administrator account.
@@ -231,11 +231,11 @@ export default function SetPasswordPage() {
             {loading ? (
               <>
                 <RefreshCw size={18} className="setup-spin" />
-                Activating your account...
+                Saving your password...
               </>
             ) : (
               <>
-                Create password and activate account
+                Save password and continue
                 <ShieldCheck size={18} />
               </>
             )}
