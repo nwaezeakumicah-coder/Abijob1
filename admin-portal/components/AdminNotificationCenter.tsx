@@ -96,7 +96,7 @@ export default function AdminNotificationCenter() {
   return (
     <div style={{ position: "fixed", right: 20, bottom: 20, zIndex: 1500, display: "grid", justifyItems: "end", gap: 9 }}>
       <button type="button" onClick={() => void enablePush()} disabled={busy || pushEnabled}
-        style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "11px 15px", borderRadius: 999, border: "1px solid #dce6df", background: pushEnabled ? "#176b45" : "#fff", color: pushEnabled ? "#fff" : "#244333", fontWeight: 700, fontSize: 12, boxShadow: "0 8px 28px rgba(16,60,43,.12)", cursor: busy || pushEnabled ? "default" : "pointer" }}>
+        style={{ display: "none", alignItems: "center", gap: 8, padding: "11px 15px", borderRadius: 999, border: "1px solid #dce6df", background: pushEnabled ? "#176b45" : "#fff", color: pushEnabled ? "#fff" : "#244333", fontWeight: 700, fontSize: 12, boxShadow: "0 8px 28px rgba(16,60,43,.12)", cursor: busy || pushEnabled ? "default" : "pointer" }}>
         <Smartphone size={16} /> {busy ? "Enabling…" : pushEnabled ? "Phone alerts on" : "Enable phone alerts"}
       </button>
       {message && <span role="status" style={{ maxWidth: 300, background: "#fff", color: "#476052", padding: "9px 12px", borderRadius: 10, fontSize: 11, boxShadow: "0 6px 22px rgba(16,60,43,.1)" }}>{message}</span>}
