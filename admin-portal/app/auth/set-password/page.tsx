@@ -17,7 +17,8 @@ import {
 export default function SetPasswordPage() {
   const router = useRouter();
 
-  const [password, setPassword] = useState("");\n  const [phoneNumber, setPhoneNumber] = useState("");
+  const [password, setPassword] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
