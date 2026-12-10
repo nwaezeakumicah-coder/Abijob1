@@ -47,9 +47,8 @@ async function getActiveAdminUncached() {
   );
 
   // Access is granted only to an authenticated user linked to an active
-  // platform_admins record. Sign-in is verified by the configured Supabase
-  // email OTP, magic-link, or passkey flow; TOTP authenticator enrollment
-  // is intentionally not required for this portal.
+  // platform_admins record. The login flow additionally verifies the
+  // registered email, phone number, and password before redirecting here.
   return {
     id: admin.id,
     email: admin.email,
