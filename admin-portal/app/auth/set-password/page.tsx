@@ -45,7 +45,12 @@ export default function SetPasswordPage() {
                 : password.length < 12
                   ? "Your password must contain at least 12 characters."
                   : null;
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(phoneNumber.trim())) {\n      setError("Enter your phone number in international format, e.g. +234...");\n      return;\n    }\n\n    if (passwordPolicyError) {
+    if (!/^\+[1-9][0-9]{7,14}$/.test(phoneNumber.trim())) {
+      setError("Enter your phone number in international format, e.g. +234...");
+      return;
+    }
+
+    if (passwordPolicyError) {
       setError(passwordPolicyError);
       return;
     }
@@ -111,8 +116,7 @@ export default function SetPasswordPage() {
           <span className="setup-eyebrow">INVITATION ACCEPTANCE</span>
           <h1>Set up your admin access</h1>
           <p>
-            Welcome to the Abi Job administration team. Create a secure
-            password to activate your administrator account.
+            Add your registered phone number and create a secure password for your administrator account.
           </p>
         </div>
 
