@@ -400,7 +400,9 @@
     margin: 0 auto 38px;
     padding: 12px 18px;
     border-radius: 11px;
-    background: #103c2b;
+    background: #ffffff;
+    border: 1px solid #dce8dc;
+    box-shadow: 0 8px 24px rgba(16,60,43,.07);
   }
   .login-mobile-logo img { display: block; width: 155px; height: auto; object-fit: contain; }
   .login-heading { text-align: center; }
