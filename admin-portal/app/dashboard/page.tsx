@@ -59,14 +59,13 @@ export default async function DashboardPage() {
           <div>
             <span className="dashboard-eyebrow">
               <LayoutDashboard size={15} />
-              ADMINISTRATOR OVERVIEW
+              {admin.role === "super_admin" ? "SUPER ADMIN CONTROL CENTRE" : "ADMINISTRATOR WORKSPACE"}
             </span>
 
-            <h1>Dashboard</h1>
+            <h1>{admin.role === "super_admin" ? "Super Admin Dashboard" : "Dashboard"}</h1>
 
             <p>
-              Welcome back. Manage and monitor the Abijob platform
-              from your administration workspace.
+              {admin.role === "super_admin" ? "Full platform oversight, administrator governance and operational control for Abijob." : "Manage the Abijob platform using the responsibilities assigned to your administrator account."}
             </p>
           </div>
 
@@ -78,11 +77,10 @@ export default async function DashboardPage() {
 
         <section className="dashboard-welcome">
           <div className="dashboard-welcome-content">
-            <span>ABIJOB CONTROL CENTRE</span>
+            <span>{admin.role === "super_admin" ? "SUPER ADMIN CONTROL CENTRE" : "ADMINISTRATOR WORKSPACE"}</span>
             <h2>Building opportunities across Abia State.</h2>
             <p>
-              Your administration workspace gives you access to
-              the tools permitted for your administrator account.
+              {admin.role === "super_admin" ? "You have platform-wide oversight, including administrator accounts, permissions, settings and audit records." : "Your workspace contains only the operational tools assigned to your role."}
             </p>
           </div>
 
