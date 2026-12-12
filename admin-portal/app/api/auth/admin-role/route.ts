@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "../../../../lib/supabase/server";
-import { createAdminClient } from "../../../../lib/supabase/admin";
 
 function normalizePhone(value: string) {
   const compact = value.trim().replace(/[\s()-]/g, "");
@@ -19,24 +18,20 @@ export async function GET(request: NextRequest) {
 
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user || !user.email) {
+    if (authError || !user) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }
 
-    const adminClient = createAdminClient();
-    const { data: admin, error } = await adminClient
-      .from("platform_admins")
-      .select("role, status, phone_number, email")
-      .eq("auth_user_id", user.id)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_current_admin_context", {
+      p_phone: phone,
+      p_record_login: false,
+    });
 
-    if (error || !admin || admin.status !== "active" ||
-        admin.email?.toLowerCase() !== user.email.toLowerCase() ||
-        admin.phone_number !== phone) {
-      return NextResponse.json({ error: "The supplied details do not match an active administrator." }, { status: 403 });
+    if (error || !data) {
+      return NextResponse.json({ error: "The supplied details do not match an active administrator account." }, { status: 403 });
     }
 
-    return NextResponse.json({ role: admin.role });
+    return NextResponse.json({ role: data.role });
   } catch {
     return NextResponse.json({ error: "Unable to verify administrator access." }, { status: 500 });
   }
