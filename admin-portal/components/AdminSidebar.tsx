@@ -179,7 +179,12 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const visibleGroups = navigation
+  const isSuperAdmin = role === "super_admin";
+  const roleNavigation = navigation.filter((group) =>
+    group.heading !== "ADMINISTRATION" || isSuperAdmin
+  );
+
+  const visibleGroups = roleNavigation
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
@@ -283,7 +288,7 @@ export default function AdminSidebar({
             </div>
 
             <div className="admin-account-details">
-              <strong>{role.replaceAll("_", " ")}</strong>
+              <strong>{isSuperAdmin ? "Super Admin" : role.replaceAll("_", " ")}</strong>
               <span>{email}</span>
             </div>
           </div>
