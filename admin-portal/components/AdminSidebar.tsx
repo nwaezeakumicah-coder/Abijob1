@@ -219,11 +219,12 @@ export default function AdminSidebar({
         <Link
           href="/dashboard"
           className="admin-brand"
+          style={{ background: "#ffffff", borderRadius: "12px", padding: "12px", marginBottom: "18px" }}
           onClick={() => setMobileOpen(false)}
           aria-label="Abi Job Administration Dashboard"
         >
           <Image
-            src="/images/abijob-logo-white.png"
+            src="/images/abijob-logo-green.png"
             alt="Abi Job — Opportunity Starts Here"
             width={210}
             height={80}
