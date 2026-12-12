@@ -132,6 +132,24 @@ export default async function AdminAccountsPage() {
           </div>
         </header>
 
+        <section className="admin-accounts-section" aria-labelledby="primary-super-admin-heading">
+          <div className="admin-accounts-section-heading">
+            <div>
+              <span className="admin-accounts-eyebrow">ROOT AUTHORITY</span>
+              <h2 id="primary-super-admin-heading">Primary Super Administrator</h2>
+              <p>This protected account owns platform-wide administration. It is not an invitation and cannot be changed from the administrator directory.</p>
+            </div>
+            <span className="admin-account-status active">ACTIVE</span>
+          </div>
+          <div className="admin-role-card">
+            <div className="admin-role-card-top">
+              <h3>{currentAdmin.email}</h3>
+              <strong>SUPER ADMIN</strong>
+            </div>
+            <p>Full platform oversight · Administrator governance · Platform settings · Audit access</p>
+          </div>
+        </section>
+
         <InviteAdminForm />
 
         <section className="admin-accounts-summary">
