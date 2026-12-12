@@ -13,7 +13,7 @@ export default async function AdminShell({
   const admin = await getActiveAdmin();
 
   return (
-    <div className="admin-layout">
+    <div className={`admin-layout ${admin.role === "super_admin" ? "super-admin-layout" : "standard-admin-layout"}`}>
       <AdminSidebar
         permissions={admin.permissions}
         role={admin.role}
@@ -26,18 +26,18 @@ export default async function AdminShell({
         <header className="admin-topbar">
           <div>
             <span className="admin-topbar-label">
-              ABI JOB ADMINISTRATION
+              {admin.role === "super_admin" ? "ABIJOB SUPER ADMINISTRATION" : "ABIJOB ADMINISTRATION"}
             </span>
 
             <span className="admin-topbar-status">
               <span className="admin-status-dot" />
-              Secure administrator session
+              {admin.role === "super_admin" ? "Super Admin control centre" : "Secure administrator session"}
             </span>
           </div>
 
           <div className="admin-topbar-account">
             <span className="admin-topbar-role">
-              {admin.role.replaceAll("_", " ")}
+              {admin.role === "super_admin" ? "Super Admin" : admin.role.replaceAll("_", " ")}
             </span>
 
             <span className="admin-topbar-initial">
